@@ -28,6 +28,8 @@ source "$ROOT/scripts/common.sh"
 
 SD_PORT="${FI_SD_PORT:-7860}"
 UI_PORT="${FI_UI_PORT:-7861}"
+# Macs are personal machines: keep the UI off the LAN. Headless / cloud Linux needs 0.0.0.0 for port proxies.
+UI_HOST="${FI_UI_HOST:-$([ "$(uname -s)" = Darwin ] && echo 127.0.0.1 || echo 0.0.0.0)}"
 
 usage() { sed -n '2,15p' "$ROOT/fi" | sed 's/^# \{0,1\}//'; }
 
@@ -137,7 +139,7 @@ vast_bind_ui_port() {
 }
 
 serve_urls() {
-  local host="${FI_UI_HOST:-0.0.0.0}"
+  local host="$UI_HOST"
   ok "UI inside this machine: http://127.0.0.1:$UI_PORT"
   info "engine: 127.0.0.1:$SD_PORT"
 
@@ -198,11 +200,9 @@ cmd_serve() {
   local mem_gb=0
   if [ "${FI_UNIFIED_GB:-0}" -gt 0 ]; then mem_gb=$FI_UNIFIED_GB
   else mem_gb=$(( FI_VRAM_MB / 1024 )); fi
-  # Default 0.0.0.0 so headless / cloud port proxies can reach :7861.
-  # Restrict with FI_UI_HOST=127.0.0.1 if you only want loopback.
   FI_SD_URL="http://127.0.0.1:$SD_PORT" FI_OUT="$ROOT/outputs" FI_STEPS="$FI_STEPS" \
     FI_MEM_GB="$mem_gb" \
-    python3 "$ROOT/ui/serve.py" --host "${FI_UI_HOST:-0.0.0.0}" --port "$UI_PORT" &
+    python3 "$ROOT/ui/serve.py" --host "$UI_HOST" --port "$UI_PORT" &
   UI_PID=$!
   # sd-server can die mid-session (CUDA error, OOM kill). Show why and bring it back.
   while kill -0 "$UI_PID" 2>/dev/null; do

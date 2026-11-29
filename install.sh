@@ -94,6 +94,15 @@ build_engine() {
   info "at $(git -C "$src" rev-parse --short HEAD)"
 
   local jobs; jobs="$(cpu_count)"
+  # Stale CMakeCache after moving the repo (absolute paths baked in) → wipe and reconfigure.
+  if [ -f "$src/build/CMakeCache.txt" ]; then
+    local cached_home
+    cached_home="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$src/build/CMakeCache.txt" | head -1)"
+    if [ -n "$cached_home" ] && [ "$cached_home" != "$src" ]; then
+      info "build cache points at old path ($cached_home) — clearing"
+      rm -rf "$src/build"
+    fi
+  fi
   step "Configuring cmake"
   info "log: $FI_HOME/build.log"
   cmake -S "$src" -B "$src/build" "${gen[@]}" "${flags[@]}" 2>&1 | tee "$FI_HOME/build.log" \

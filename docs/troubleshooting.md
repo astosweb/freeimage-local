@@ -61,7 +61,7 @@ SSH tunnel without opening 7861 (use the SSH port from the instance card, often 
 
 `ssh -p $VAST_TCP_PORT_22 root@$PUBLIC_IPADDR -L 7861:127.0.0.1:7861` then open http://127.0.0.1:7861
 
-Loopback only: `FI_UI_HOST=127.0.0.1 ./fi serve`.
+The UI binds `0.0.0.0` on Linux and `127.0.0.1` on macOS. Override with `FI_UI_HOST=127.0.0.1 ./fi serve` (loopback only) or `FI_UI_HOST=0.0.0.0 ./fi serve` (reachable from your network).
 
 **Logs**
 `.fi/build.log` (build), `.fi/server.log` (engine), `.fi/last.log` (last single image).
